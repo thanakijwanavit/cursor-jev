@@ -1,0 +1,7 @@
+---
+alwaysApply: true
+---
+
+On each new user message, call the jev tool `jev_router` with that message before a broad search. If the result is `skipped`, continue and do not mention Jev. If `hand_off` is true, follow the size: tiny and everyday stay narrow; large and hardest may search. If `hand_off` is false, decide yourself.
+
+Jev decides. You write. Do not use Jev for writing, chat, reasoning, counting, maths, or dates. Do not send private content unless the user just asked to sort that content. Never print the API key.

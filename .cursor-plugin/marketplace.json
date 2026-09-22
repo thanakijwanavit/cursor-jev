@@ -1,0 +1,14 @@
+{
+  "name": "cursor-jev",
+  "description": "Typed Jev judgments for Cursor. The agent writes. Jev decides.",
+  "owner": {
+    "name": "Nic Wanavit"
+  },
+  "plugins": [
+    {
+      "name": "jev",
+      "description": "Route, sort, and score with Jev. Off by default. The API key never enters chat.",
+      "source": "./"
+    }
+  ]
+}
