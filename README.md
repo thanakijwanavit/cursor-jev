@@ -20,7 +20,9 @@ Set a key from [console.typesafe.ai](https://console.typesafe.ai):
 export TYPESAFE_API_KEY="your-key"
 ```
 
-Or store the value in Vault at `cursor/data/TYPESAFE_API_KEY` and keep a read-only token in the macOS Keychain under `VAULT_JEV_DOCONNECT`. The server never prints the key.
+Or put the key in `~/.config/typesafe/api-key` with mode 600 (`TYPESAFE_API_KEY_FILE` names another file). A file that others can read is ignored.
+
+Or store the value in Vault at `cursor/data/TYPESAFE_API_KEY` and keep a read-only token in the macOS Keychain under `VAULT_JEV_DOCONNECT`. The environment is read first, then the file, then Vault. The server never prints the key.
 
 Reload MCP servers after install.
 

@@ -2,7 +2,8 @@
 """Jev for Cursor.
 
 Jev returns a choice, a score, or a yes/no probability. It does not write.
-The API key is read from the environment or from Vault and is never returned.
+The API key is read from the environment, the Mac's own key file, or Vault, and
+is never returned.
 
 The message router is off until jev_router_set turns it on. A failed or slow
 call is skipped so the agent continues.
@@ -26,6 +27,7 @@ SURE = 0.60
 CALL_TIMEOUT = 3.0
 BATCH = 10
 STATE_DIR = Path(os.environ.get("JEV_STATE_DIR", Path.home() / ".config" / "cursor-jev"))
+KEY_FILE = Path(os.environ.get("TYPESAFE_API_KEY_FILE", Path.home() / ".config" / "typesafe" / "api-key"))
 VAULT_ADDR = os.environ.get("VAULT_ADDR", "").rstrip("/")
 
 mcp = FastMCP("jev")
@@ -62,16 +64,31 @@ def _keychain(service: str) -> str:
     ).strip()
 
 
+def _key_file() -> str:
+    """The key a Mac keeps in its own file (a Mac where the vault is off), read only when no one else can."""
+    try:
+        if KEY_FILE.stat().st_mode & 0o077:
+            return ""
+        return KEY_FILE.read_text().strip()
+    except (OSError, ValueError):
+        return ""
+
+
 def _api_key() -> str:
     env = os.environ.get("TYPESAFE_API_KEY", "").strip()
     if env:
         return env
+    own = _key_file()
+    if own:
+        return own
     if not VAULT_ADDR:
-        raise RuntimeError("Set TYPESAFE_API_KEY, or set VAULT_ADDR and store the key in Vault.")
+        raise RuntimeError(f"Set TYPESAFE_API_KEY, put the key in {KEY_FILE} (mode 600), or set VAULT_ADDR.")
     try:
         token = _keychain("VAULT_JEV_DOCONNECT")
     except (subprocess.CalledProcessError, FileNotFoundError):
-        raise RuntimeError("Set TYPESAFE_API_KEY, or store the key in Vault as TYPESAFE_API_KEY.") from None
+        raise RuntimeError(
+            f"Set TYPESAFE_API_KEY, put the key in {KEY_FILE} (mode 600), or store it in Vault as TYPESAFE_API_KEY."
+        ) from None
     req = urllib.request.Request(
         f"{VAULT_ADDR}/v1/cursor/data/TYPESAFE_API_KEY",
         headers={"X-Vault-Token": token},
