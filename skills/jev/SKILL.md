@@ -9,6 +9,8 @@ description: >
 
 # Jev decides. You write.
 
+> **State since 22 Dec 2026 (hm-7cv1n.2):** Clef is off on purpose, the GPUs of gpu-server-1 are rented out since 21 Dec 2026 (hm-8yed2.79.37). Do not call it, and do not use the paid TypeSafe API instead. Use the coded rule or decide yourself, and note `GAP: clef`. The text below applies when Clef is back.
+
 Jev returns a choice, a score, or a yes/no probability. It does not write,
 chat, reason through a plan, count, do maths, or compare dates. Those stay
 with you. A wrong date or a wrong sum is your bug, not Jev's.
