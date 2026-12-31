@@ -25,6 +25,9 @@ INPUT_USD_PER_MILLION = 0.042
 SURE = 0.60
 CALL_TIMEOUT = 3.0
 BATCH = 10
+# OpenAPI: Choice criteria maxProperties 255; Score criteria maxItems 10.
+CHOICE_MAX_OPTIONS = 255
+SCORE_MAX_LEVELS = 10
 STATE_DIR = Path(os.environ.get("JEV_STATE_DIR", Path.home() / ".config" / "cursor-jev"))
 VAULT_ADDR = os.environ.get("VAULT_ADDR", "").rstrip("/")
 
@@ -116,6 +119,12 @@ def _parse_options(options_json: str) -> dict:
 
 
 def _choice(instructions: str, criteria: dict) -> dict:
+    if not isinstance(criteria, dict) or not criteria:
+        raise ValueError("A choice needs at least one option.")
+    if len(criteria) > CHOICE_MAX_OPTIONS:
+        raise ValueError(
+            f"A choice accepts at most {CHOICE_MAX_OPTIONS} options, got {len(criteria)}."
+        )
     return {"type": "choice", "instructions": instructions, "criteria": criteria}
 
 
@@ -126,7 +135,42 @@ def _noul(instructions: str, yes: str, no: str) -> dict:
 def _score(instructions: str, levels: list[str]) -> dict:
     if len(levels) < 2:
         raise ValueError("A score needs at least two levels.")
-    return {"type": "score", "instructions": instructions, "criteria": levels[:10]}
+    if len(levels) > SCORE_MAX_LEVELS:
+        raise ValueError(
+            f"A score accepts at most {SCORE_MAX_LEVELS} levels, got {len(levels)}."
+        )
+    return {"type": "score", "instructions": instructions, "criteria": levels}
+
+
+def _check_questions(questions: dict) -> None:
+    """Reject questions the TypeSafe API would refuse, including saved custom workflows."""
+    if not isinstance(questions, dict) or not questions:
+        raise ValueError("questions must be a non-empty object.")
+    for name, spec in questions.items():
+        if not isinstance(spec, dict):
+            raise ValueError(f"Question {name} must be an object.")
+        qtype = spec.get("type")
+        criteria = spec.get("criteria")
+        if qtype == "choice":
+            if not isinstance(criteria, dict) or not criteria:
+                raise ValueError(f"Choice {name} needs at least one option.")
+            if len(criteria) > CHOICE_MAX_OPTIONS:
+                raise ValueError(
+                    f"Choice {name} accepts at most {CHOICE_MAX_OPTIONS} options, got {len(criteria)}."
+                )
+        elif qtype == "score":
+            if not isinstance(criteria, list) or len(criteria) < 2:
+                raise ValueError(f"Score {name} needs at least two levels.")
+            if len(criteria) > SCORE_MAX_LEVELS:
+                raise ValueError(
+                    f"Score {name} accepts at most {SCORE_MAX_LEVELS} levels, got {len(criteria)}."
+                )
+        elif qtype == "noul":
+            continue
+        elif qtype == "box":
+            raise ValueError("Box questions are not supported by this plugin.")
+        else:
+            raise ValueError(f"Question {name} needs type choice, noul, or score.")
 
 
 def _builtin(name: str, options: dict) -> dict:
@@ -257,7 +301,7 @@ def _builtin(name: str, options: dict) -> dict:
         if not isinstance(skills, list) or len(skills) < 2:
             raise ValueError('pick_skill needs options_json.skills as [{"name": "...", "description": "..."}].')
         criteria = {}
-        for item in skills[:255]:
+        for item in skills:
             skill_name = str(item.get("name") or "").strip()
             if skill_name:
                 criteria[skill_name] = str(item.get("description") or skill_name)[:240]
@@ -355,6 +399,7 @@ def _names() -> list[str]:
 
 
 def _evaluate(state: str | dict, questions: dict) -> dict:
+    _check_questions(questions)
     req = urllib.request.Request(
         JEV_URL,
         data=json.dumps({"state": state, "model": "jev-latest", "questions": questions}).encode(),
@@ -479,6 +524,7 @@ def jev_run(workflow: str, state: str, options_json: str = "{}") -> str:
     if workflow == "check_citation" and options.get("source"):
         extra["source"] = options["source"]
     questions = _questions(workflow, options)
+    _check_questions(questions)
     body: str | dict = {"text": state, **extra} if extra else state
     try:
         result = _evaluate(body, questions)
@@ -553,6 +599,7 @@ def jev_sort(kind: str, items_json: str, business: str = "") -> str:
         raise ValueError("items_json must be a non-empty JSON list of strings.")
     options = {"business": business} if business else {}
     questions = _builtin(workflow, options)
+    _check_questions(questions)
     rows = []
     for start in range(0, len(items), BATCH):
         for index, item in enumerate(items[start : start + BATCH], start=start):
@@ -597,6 +644,7 @@ def jev_add_workflow(name: str, description: str, questions_json: str) -> str:
     for spec in questions.values():
         if not isinstance(spec, dict) or spec.get("type") not in {"choice", "noul", "score"}:
             raise ValueError("Each question needs type choice, noul, or score.")
+    _check_questions(questions)
     saved = _custom()
     saved[cleaned] = {"description": description.strip(), "questions": questions}
     _state("custom_workflows.json").write_text(json.dumps(saved, indent=2) + "\n")
