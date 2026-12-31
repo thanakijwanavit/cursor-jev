@@ -41,10 +41,13 @@ Jev does not write, count, or compare dates. It does not pay an invoice or send 
 
 `triage`, `size_message`, `route_intent`, `should_review`, `guardrail`, `check_citation`, `filter_passage`, `score_rubric`, `pick_option`, `classify`, `extract_span`, `pick_skill`, `sort_lead`, `sort_ticket`, `sort_invoice`.
 
+A Choice accepts at most 255 options, including `none` or `other`. A Score accepts at most 10 levels. The plugin rejects a larger list instead of dropping items or sending a request the API will refuse.
+
 `jev_add_workflow` saves another one in `~/.config/cursor-jev/`. `jev_history` stores the decision and the cost, not the message text and not the key.
 
 ## Develop
 
 ```bash
 uv run --with 'mcp>=1.9,<2' python server.py
+python3 -m unittest discover -s tests -v
 ```

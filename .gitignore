@@ -1,6 +1,7 @@
 .venv/
 __pycache__/
 *.pyc
+tests/.state/
 .cursor-jev/
 history.jsonl
 custom_workflows.json

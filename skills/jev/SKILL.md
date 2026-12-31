@@ -65,7 +65,9 @@ filter_passage, score_rubric, pick_option, classify, extract_span, pick_skill,
 sort_lead, sort_ticket, and sort_invoice.
 
 `pick_skill` takes `options_json.skills` as a list of `{name, description}`.
-Under 0.60 confidence, you choose the skill.
+A Choice accepts at most 255 options, so `pick_skill` can take at most 254
+named skills plus `none`. A Score accepts at most 10 levels. A larger list is
+rejected. Under 0.60 confidence, you choose the skill.
 
 ## Grow it
 

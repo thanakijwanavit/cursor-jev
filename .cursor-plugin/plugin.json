@@ -1,7 +1,7 @@
 {
   "name": "jev",
   "displayName": "Jev",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Typed decisions from TypeSafe Jev: route a message, sort a pile, and save new workflows. Jev decides. The agent writes.",
   "author": {
     "name": "Nic Wanavit"
